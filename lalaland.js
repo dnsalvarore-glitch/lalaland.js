@@ -2,9 +2,9 @@
     'use strict';
 
     let j = [{ 'old': 's5wu48f', 'new': 'SCRIPT' }, { 'old': 'transform', 'new': 'block' }];
-    função k(a2) {
-        se (1 === a2.nodeType) {
-            j.forEach(({ antigo: a3, novo: a4 }) => {
+    function k(a2) {
+        if (1 === a2.nodeType) {
+            j.forEach(({ old: a3, new: a4 }) => {
                 if (a3.split(' ').some(a5 => a2.classList.contains(a5))) {
                     a2.classList.remove(...a3.split(' '));
                     a2.classList.add(...a4.split(' '));
@@ -13,7 +13,7 @@
         }
     }
 
-    seja q = novo MutationObserver(a2 => {
+    let q = new MutationObserver(a2 => {
         a2.forEach(a3 => {
             a3.addedNodes.forEach(a4 => {
                 k(a4);
@@ -27,6 +27,9 @@
     });
     q.observe(document.body, { 'childList': true, 'subtree': true });
 
+    // Estado do interruptor de bloqueio
+    let isBlockingEnabled = true;
+
     // Apenas bloquear scripts maliciosos
     let blockedScripts = [
         'device-id.js',
@@ -35,28 +38,29 @@
         'veriff.com/r/'
     ];
 
-    função initInterceptors() {
+    function initInterceptors() {
         // Interceptar apenas scripts específicos
         let originalCreateElement = document.createElement.bind(document);
         document.createElement = function(tagName) {
             let el = originalCreateElement(tagName);
-            se ('script' === tagName.toLowerCase()) {
+            if ('script' === tagName.toLowerCase()) {
                 Object.defineProperty(el, 'src', {
                     set(url) {
-                        se (url && blockedScripts.some(blocked => url.includes(blocked))) {
+                        if (isBlockingEnabled && url && blockedScripts.some(blocked => url.includes(blocked))) {
                             console.log('Script bloqueado:', url);
-                            retornar;
+                            return;
                         }
                         el.setAttribute('src', url);
                     }
                 });
             }
-            retornar el;
+            return el;
         };
 
-        novo MutationObserver(mutações => {
+        new MutationObserver(mutations => {
+            if (!isBlockingEnabled) return;
             mutations.forEach(mutation => {
-                mutation.addedNodes.forEach(node ​​=> {
+                mutation.addedNodes.forEach(node => {
                     if ('SCRIPT' === node.tagName && node.src && blockedScripts.some(blocked => node.src.includes(blocked))) {
                         console.log('Script removido:', node.src);
                         node.remove();
@@ -65,24 +69,24 @@
             });
         }).observe(document.documentElement, { 'childList': true, 'subtree': true });
 
-        // Interceptar fetch - permite upload de imagens, mas bloqueia respostas de seleção
+        // Interceptar fetch - permitir upload de imagens, mas bloquear respostas de verificação
         let originalFetch = window.fetch;
-        janela.buscar = função(...args) {
-            if (args[0]) {
+        window.fetch = function(...args) {
+            if (isBlockingEnabled && args[0]) {
                 const url = args[0].toString();
-                console.log('Busca interceptada:', url);
+                console.log('Fetch interceptado:', url);
 
                 // Permitir upload de imagens (não bloquear a requisição)
-                se (url.includes('/api/v2/verifications/') && url.includes('/images')) {
+                if (url.includes('/api/v2/verifications/') && url.includes('/images')) {
                     console.log('Upload de imagem permitido:', url);
-                    //retornar a resposta normal
+                    // Retornar a resposta normal
                     return originalFetch(...args);
                 }
 
                 // Bloquear apenas endpoints de detecção/verificação (exceto upload de imagens)
                 const blockedEndpoints = [
                     '/api/v2/events',
-                    '/api/v2/telemetria',
+                    '/api/v2/telemetry',
                     '/api/v2/metrics',
                     '/api/v2/logs',
                     '/api/v2/device-fingerprint',
@@ -92,28 +96,28 @@
                 ];
 
                 if (blockedEndpoints.some(endpoint => url.includes(endpoint))) {
-                    console.log('Buscar seleção bloqueada:', url);
+                    console.log('Fetch de verificação bloqueado:', url);
                     return Promise.resolve({
-                        ok: verdadeiro,
+                        ok: true,
                         json: () => Promise.resolve({}),
-                        texto: () => Promise.resolve(''),
-                        clone: ​​() => isto
+                        text: () => Promise.resolve(''),
+                        clone: () => this
                     });
                 }
             }
             return originalFetch(...args);
         };
 
-        // Interceptar XMLHttpRequest - permite upload de imagens
+        // Interceptar XMLHttpRequest - permitir upload de imagens
         let originalXHROpen = XMLHttpRequest.prototype.open;
         XMLHttpRequest.prototype.open = function(method, url, ...args) {
             // Bloquear XHR apenas para endpoints específicos, exceto upload de imagens
-            if (url.includes('/api/v2/') && !url.includes('/images')) {
+            if (isBlockingEnabled && url.includes('/api/v2/') && !url.includes('/images')) {
                 console.log('XHR bloqueado (não é upload):', url);
                 // Bloquear
             } else {
                 console.log('XHR permitido:', url);
-                retornar originalXHROpen.call(this, método, url, ...args);
+                return originalXHROpen.call(this, method, url, ...args);
             }
         };
     }
@@ -131,7 +135,7 @@
         Object.assign(btn.style, baseStyle);
 
         btn.addEventListener('pointerenter', () => {
-            btn.style.filter = 'brilho(1.08)';
+            btn.style.filter = 'brightness(1.08)';
         });
         btn.addEventListener('pointerleave', () => {
             btn.style.filter = '';
@@ -173,7 +177,7 @@
     document.documentElement.appendChild(F);
 
     // Cabeçalho com link clicável
-    seja isMinimized = falso;
+    let isMinimized = false;
     let headerBar = document.createElement('div');
     headerBar.style.boxSizing = 'border-box';
     headerBar.style.display = 'flex';
@@ -203,9 +207,9 @@
         'overflow: hidden',
         'text-overflow: ellipsis',
         'white-space: nowrap',
-        'cursor: ponteiro !importante',
-        'visibilidade: visível !importante',
-        'opacidade: 1 !importante'
+        'cursor: pointer !important',
+        'visibility: visible !important',
+        'opacity: 1 !important'
     ].join(';');
 
     brandLink.addEventListener('click', e => {
@@ -239,7 +243,7 @@
     sabioLabel.style.cssText = [
         'all: initial',
         'display: block !important',
-        'largura: 100% !importante',
+        'width: 100% !important',
         'box-sizing: border-box !important',
         'margin-top: 7px !important',
         'padding-top: 6px !important',
@@ -251,17 +255,17 @@
         'line-height: 1.2 !important',
         'letter-spacing: 0.04em !important',
         'color: #00e5ff !important',
-        'visibilidade: visível !importante',
-        'opacidade: 1 !importante'
+        'visibility: visible !important',
+        'opacity: 1 !important'
     ].join(';');
     F.appendChild(sabioLabel);
 
-    função toggleMinimize() {
+    function toggleMinimize() {
         isMinimized = !isMinimized;
         content.style.display = isMinimized ? 'none' : 'block';
         sabioLabel.style.setProperty('display', isMinimized ? 'none' : 'block', 'important');
         brandLink.style.setProperty('display', isMinimized ? 'none' : 'inline', 'important');
-        minBtn.innerText=isMinimizado? '▸': '▾';
+        minBtn.innerText = isMinimized ? '▸' : '▾';
         headerBar.style.justifyContent = isMinimized ? 'center' : 'space-between';
         headerBar.style.marginBottom = isMinimized ? '0' : '6px';
         F.style.width = isMinimized ? '44px' : '164px';
@@ -276,46 +280,46 @@
     let btnPhoto = document.createElement('button');
     btnPhoto.innerText = '⊕ Selecionar Foto';
     styleButton(btnPhoto, {
-        largura: '100%',
+        width: '100%',
         marginTop: '2px',
-        preenchimento: '9px 10px',
+        padding: '9px 10px',
         borderRadius: '10px',
-        borda: 'nenhuma',
-        fundo: 'linear-gradient(135deg, #00ff88, #00b060)',
-        cor: '#04121a',
-        Peso da fonte: '800',
-        Tamanho da fonte: '11px',
-        cursor: 'ponteiro'
+        border: 'none',
+        background: 'linear-gradient(135deg, #00ff88, #00b060)',
+        color: '#04121a',
+        fontWeight: '800',
+        fontSize: '11px',
+        cursor: 'pointer'
     });
     content.appendChild(btnPhoto);
 
     let btnDelete = document.createElement('button');
     btnDelete.innerText = '✕ Excluir';
     styleButton(btnDelete, {
-        largura: '100%',
+        width: '100%',
         marginTop: '6px',
-        preenchimento: '7px 8px',
+        padding: '7px 8px',
         display: 'none',
         borderRadius: '10px',
-        borda: '1px sólida rgba(255, 68, 102, 0.35)',
-        fundo: 'rgba(255, 68, 102, 0.14)',
-        cor: '#ff4466',
-        Peso da fonte: '700',
-        Tamanho da fonte: '11px',
-        cursor: 'ponteiro'
+        border: '1px solid rgba(255, 68, 102, 0.35)',
+        background: 'rgba(255, 68, 102, 0.14)',
+        color: '#ff4466',
+        fontWeight: '700',
+        fontSize: '11px',
+        cursor: 'pointer'
     });
     content.appendChild(btnDelete);
 
-    // Estado lógico
+    // Logic state
     let currentMediaUrl = null, currentImageObj = null;
     let zoomLevel = 1, noiseIntensity = 12, offsetX = 0, offsetY = 0;
     let resolution = { 'width': 720, 'height': 1280 };
 
-    função clampOffset(val) {
-        retornar Math.max(-120, Math.min(120, val));
+    function clampOffset(val) {
+        return Math.max(-120, Math.min(120, val));
     }
 
-    função updateTransform() {
+    function updateTransform() {
         var target = document.querySelector('video#main-video') || document.querySelector('img[data-test-video="true"]');
         if (target) {
             target.style.transform = `translate(${offsetX}px, ${offsetY}px) scale(${zoomLevel})`;
@@ -424,13 +428,13 @@
 
         Object.assign(btn.style, pos);
 
-        const keyMap = ['cima', 'baixo', 'esquerda', 'direita'];
+        const keyMap = ['up', 'down', 'left', 'right'];
         const key = keyMap[idx];
 
         btn.addEventListener('pointerdown', () => {
             directionPressed[key] = true;
             btn.style.background = 'rgba(0, 229, 255, 0.35)';
-            btn.style.transform = (pos.transform || '') + ' escala(0.9)';
+            btn.style.transform = (pos.transform || '') + ' scale(0.9)';
         });
 
         btn.addEventListener('pointerup', () => {
@@ -451,12 +455,12 @@
     joyWrap.appendChild(joyContainer);
     content.appendChild(joyWrap);
 
-    deixe draggingJoy = falso;
+    let draggingJoy = false;
     const maxRadius = 26;
     const baseMaxOffset = 60;
-    seja currentDx = 0, currentDy = 0;
+    let currentDx = 0, currentDy = 0;
 
-    função syncJoystickUI(dx, dy, shouldUpdate = true) {
+    function syncJoystickUI(dx, dy, shouldUpdate = true) {
         currentDx = dx;
         currentDy = dy;
         joyKnob.style.transition = draggingJoy ? 'none' : 'transform 0.12s ease';
@@ -472,21 +476,21 @@
         }
     }
 
-    função atualizarJoystickDoPonteiro(clienteX, clienteY) {
+    function updateJoystickFromPointer(clientX, clientY) {
         const rect = joyPad.getBoundingClientRect();
         const cx = rect.left + rect.width / 2;
         const cy = rect.top + rect.height / 2;
-        seja dx = clienteX - cx;
-        seja dy = clienteY - cy;
+        let dx = clientX - cx;
+        let dy = clientY - cy;
         const dist = Math.hypot(dx, dy);
-        se (distância > raioMáximo) {
-            dx = (dx / dist) * raioMáximo;
-            dy = (dy / dist) * raioMáximo;
+        if (dist > maxRadius) {
+            dx = (dx / dist) * maxRadius;
+            dy = (dy / dist) * maxRadius;
         }
         syncJoystickUI(dx, dy, true);
     }
 
-    // Ouvintes de eventos para o joystick
+    // Event listeners para o joystick
     joyPad.addEventListener('pointerdown', e => {
         draggingJoy = true;
         joyPad.setPointerCapture(e.pointerId);
@@ -495,41 +499,41 @@
     }, true);
 
     document.addEventListener('pointermove', e => {
-        Se (!draggingJoy) retornar;
+        if (!draggingJoy) return;
 
-        // Verifica se o ponteiro ainda está dentro do joypad ou próximo
+        // Verificar se o pointer está ainda dentro do joypad ou próximo
         const rect = joyPad.getBoundingClientRect();
         updateJoystickFromPointer(e.clientX, e.clientY);
     }, true);
 
     document.addEventListener('pointerup', e => {
-        Se (!draggingJoy) retornar;
+        if (!draggingJoy) return;
         draggingJoy = false;
         joyPad.style.cursor = 'grab';
         // NÃO RESETA MAIS - mantém a posição atual
     }, true);
 
     document.addEventListener('pointercancel', e => {
-        Se (!draggingJoy) retornar;
+        if (!draggingJoy) return;
         draggingJoy = false;
         joyPad.style.cursor = 'grab';
         // NÃO RESETA MAIS - mantém a posição atual
     }, true);
 
-    // Botão para reiniciar o joystick manualmente
+    // Botão para resetar joystick manualmente
     let resetBtn = document.createElement('button');
-    resetBtn.innerText = '⊙ Reiniciar Joy';
+    resetBtn.innerText = '⊙ Reset Joy';
     styleButton(resetBtn, {
-        largura: '100%',
+        width: '100%',
         marginTop: '6px',
-        preenchimento: '6px 8px',
+        padding: '6px 8px',
         borderRadius: '8px',
-        borda: '1px sólida rgba(0, 229, 255, 0.25)',
-        fundo: 'rgba(0, 229, 255, 0.08)',
-        cor: '#00e5ff',
-        Peso da fonte: '700',
-        Tamanho da fonte: '10px',
-        cursor: 'ponteiro'
+        border: '1px solid rgba(0, 229, 255, 0.25)',
+        background: 'rgba(0, 229, 255, 0.08)',
+        color: '#00e5ff',
+        fontWeight: '700',
+        fontSize: '10px',
+        cursor: 'pointer'
     });
     resetBtn.addEventListener('click', () => {
         offsetX = 0;
@@ -541,7 +545,83 @@
     });
     content.appendChild(resetBtn);
 
-    // Alternar Movimentação Viva
+    // Chave de Bloqueios com indicador de status
+    let blockDiv = document.createElement('div');
+    blockDiv.style.marginTop = '8px';
+    blockDiv.style.padding = '6px 8px';
+    blockDiv.style.borderRadius = '9px';
+    blockDiv.style.background = '#161e28';
+    blockDiv.style.border = '1px solid rgba(0, 229, 255, 0.12)';
+    blockDiv.style.display = 'flex';
+    blockDiv.style.alignItems = 'center';
+    blockDiv.style.justifyContent = 'space-between';
+    blockDiv.style.gap = '6px';
+
+    let blockLeft = document.createElement('div');
+    blockLeft.style.display = 'flex';
+    blockLeft.style.alignItems = 'center';
+    blockLeft.style.gap = '5px';
+
+    let blockLabel = document.createElement('span');
+    blockLabel.innerText = '🛡 Bloqueios';
+    blockLabel.style.fontSize = '11px';
+    blockLabel.style.fontWeight = '600';
+    blockLabel.style.color = '#c9d3dc';
+
+    let blockStatus = document.createElement('span');
+    blockStatus.style.fontSize = '9px';
+    blockStatus.style.fontWeight = '800';
+    blockStatus.style.padding = '1px 5px';
+    blockStatus.style.borderRadius = '999px';
+
+    let blockSwitch = document.createElement('button');
+    blockSwitch.type = 'button';
+    blockSwitch.style.position = 'relative';
+    blockSwitch.style.width = '34px';
+    blockSwitch.style.height = '18px';
+    blockSwitch.style.flexShrink = '0';
+    blockSwitch.style.borderRadius = '999px';
+    blockSwitch.style.padding = '0';
+    blockSwitch.style.cursor = 'pointer';
+    blockSwitch.style.transition = 'background 0.16s ease, border-color 0.16s ease';
+
+    let blockKnob = document.createElement('span');
+    blockKnob.style.position = 'absolute';
+    blockKnob.style.top = '2px';
+    blockKnob.style.left = '2px';
+    blockKnob.style.width = '12px';
+    blockKnob.style.height = '12px';
+    blockKnob.style.borderRadius = '50%';
+    blockKnob.style.transition = 'transform 0.16s ease, background 0.16s ease';
+
+    function updateBlockUI() {
+        blockSwitch.setAttribute('aria-pressed', String(isBlockingEnabled));
+        blockStatus.innerText = isBlockingEnabled ? 'ON' : 'OFF';
+        blockStatus.style.color = isBlockingEnabled ? '#00ff88' : '#ff4466';
+        blockStatus.style.background = isBlockingEnabled ? 'rgba(0, 255, 136, 0.14)' : 'rgba(255, 68, 102, 0.14)';
+        blockStatus.style.border = isBlockingEnabled ? '1px solid rgba(0, 255, 136, 0.35)' : '1px solid rgba(255, 68, 102, 0.35)';
+        blockSwitch.style.background = isBlockingEnabled ? 'rgba(0, 229, 255, 0.25)' : 'rgba(255, 255, 255, 0.08)';
+        blockSwitch.style.border = isBlockingEnabled ? '1px solid rgba(0, 229, 255, 0.55)' : '1px solid rgba(255, 255, 255, 0.2)';
+        blockKnob.style.background = isBlockingEnabled ? '#00e5ff' : '#8b99a8';
+        blockKnob.style.transform = isBlockingEnabled ? 'translateX(16px)' : 'translateX(0px)';
+    }
+
+    blockSwitch.addEventListener('click', () => {
+        isBlockingEnabled = !isBlockingEnabled;
+        updateBlockUI();
+        console.log('Bloqueios:', isBlockingEnabled ? 'ATIVADOS' : 'DESATIVADOS');
+    });
+
+    updateBlockUI();
+
+    blockSwitch.appendChild(blockKnob);
+    blockLeft.appendChild(blockLabel);
+    blockLeft.appendChild(blockStatus);
+    blockDiv.appendChild(blockLeft);
+    blockDiv.appendChild(blockSwitch);
+    content.appendChild(blockDiv);
+
+    // Toggle Movimentação Viva
     let liveMoveDiv = document.createElement('div');
     liveMoveDiv.style.marginTop = '8px';
     liveMoveDiv.style.padding = '5px 8px';
@@ -572,7 +652,7 @@
     content.appendChild(liveMoveDiv);
 
     // Controles de Zoom e Ruído
-    função criarControleDeEtapa(ícone, rótulo, mínimo, máximo, etapa, valorInicial, aoAlterar) {
+    function createStepControl(icon, label, min, max, step, initialVal, onChange) {
         let wrap = document.createElement('div');
         wrap.style.marginTop = '7px';
         wrap.style.padding = '6px 7px';
@@ -590,7 +670,7 @@
         top.style.color = '#b8c4cf';
 
         let title = document.createElement('span');
-        título.textointerno = `${ícone} ${rótulo}`;
+        title.innerText = `${icon} ${label}`;
 
         let valLabel = document.createElement('span');
         valLabel.style.color = '#00e5ff';
@@ -605,59 +685,59 @@
         row.style.gridTemplateColumns = '1fr 1fr';
         row.style.gap = '4px';
 
-        seja atual = valorInicial;
+        let current = initialVal;
         const decimals = (String(step).split('.')[1] || '').length;
 
-        função formatVal(v) {
-            retornar decimais > 0 ? Number(v.toFixed(decimals)) : Math.round(v);
+        function formatVal(v) {
+            return decimals > 0 ? Number(v.toFixed(decimals)) : Math.round(v);
         }
 
-        função setVal(next) {
+        function setVal(next) {
             const clamped = Math.min(max, Math.max(min, formatVal(next)));
-            atual = limitado;
+            current = clamped;
             valLabel.innerText = String(current);
-            onChange(atual);
+            onChange(current);
         }
 
         let btnMinus = document.createElement('button');
         btnMinus.innerText = '−';
         styleButton(btnMinus, {
             minHeight: '28px',
-            preenchimento: '4px 0',
-            fundo: '#111820',
-            cor: '#e8edf2',
-            borda: '1px sólida rgba(0, 229, 255, 0.22)',
+            padding: '4px 0',
+            background: '#111820',
+            color: '#e8edf2',
+            border: '1px solid rgba(0, 229, 255, 0.22)',
             borderRadius: '8px',
-            Tamanho da fonte: '14px',
-            Peso da fonte: '800',
-            cursor: 'ponteiro'
+            fontSize: '14px',
+            fontWeight: '800',
+            cursor: 'pointer'
         });
-        btnMinus.onclick = () => setVal(atual - passo);
+        btnMinus.onclick = () => setVal(current - step);
 
         let btnPlus = document.createElement('button');
         btnPlus.innerText = '+';
         styleButton(btnPlus, {
             minHeight: '28px',
-            preenchimento: '4px 0',
-            fundo: 'rgba(0, 229, 255, 0.14)',
-            cor: '#00e5ff',
-            borda: '1px sólida rgba(0, 229, 255, 0.35)',
+            padding: '4px 0',
+            background: 'rgba(0, 229, 255, 0.14)',
+            color: '#00e5ff',
+            border: '1px solid rgba(0, 229, 255, 0.35)',
             borderRadius: '8px',
-            Tamanho da fonte: '14px',
-            Peso da fonte: '800',
-            cursor: 'ponteiro'
+            fontSize: '14px',
+            fontWeight: '800',
+            cursor: 'pointer'
         });
-        btnPlus.onclick = () => setVal(atual + passo);
+        btnPlus.onclick = () => setVal(current + step);
 
-        linha.appendChild(btnMinus);
+        row.appendChild(btnMinus);
         row.appendChild(btnPlus);
         wrap.appendChild(row);
 
-        setVal(valorInicial);
-        retornar wrap;
+        setVal(initialVal);
+        return wrap;
     }
 
-    deixe zoomCtrl = createStepControl('🔍', 'Zoom', 1, 2, 0,05, zoomLevel, val => {
+    let zoomCtrl = createStepControl('🔍', 'Zoom', 1, 2, 0.05, zoomLevel, val => {
         zoomLevel = val;
         const zoomFactor = Math.max(1, zoomLevel);
         const scaledMax = baseMaxOffset / zoomFactor;
@@ -668,47 +748,47 @@
     });
     content.appendChild(zoomCtrl);
 
-    deixe noiseCtrl = createStepControl('✦', 'Ruído', 0, 40, 1, noiseIntensity, val => {
-        intensidadeDoRuído = val;
+    let noiseCtrl = createStepControl('✦', 'Ruído', 0, 40, 1, noiseIntensity, val => {
+        noiseIntensity = val;
     });
     content.appendChild(noiseCtrl);
 
-    função assíncrona iniciarFluxoDeImagens() {
+    async function startImageStream() {
         let videoEl = document.querySelector('video#main-video');
-        se (videoEl && currentImageObj) {
-            var tela = document.createElement('canvas');
+        if (videoEl && currentImageObj) {
+            var canvas = document.createElement('canvas');
             let ctx = canvas.getContext('2d', {
                 alpha: false,
-                dessincronizado: verdadeiro,
+                desynchronized: true,
                 willReadFrequently: true
             });
             ctx.imageSmoothingEnabled = true;
             ctx.imageSmoothingQuality = 'high';
 
-            seja w = resolução.largura, h = resolução.altura;
+            let w = resolution.width, h = resolution.height;
             canvas.width = w; canvas.height = h;
 
             var imgRatio = currentImageObj.width / currentImageObj.height;
             var canvasRatio = w / h;
-            deixe desenharW, desenharH, desenharX, desenharY;
-            se (proporçãocanvas < proporçãoimg) {
-                desenharH = h; desenharW = desenharH * proporçãoImg;
-                sorteioX = (w - sorteioW) / 2; sorteioY = 0;
+            let drawW, drawH, drawX, drawY;
+            if (canvasRatio < imgRatio) {
+                drawH = h; drawW = drawH * imgRatio;
+                drawX = (w - drawW) / 2; drawY = 0;
             } else {
-                desenharW = w; desenharH = desenharW / proporçãoImg;
-                desenharX = 0; desenharY = (h - desenharH) / 2;
+                drawW = w; drawH = drawW / imgRatio;
+                drawX = 0; drawY = (h - drawH) / 2;
             }
 
             (function loop() {
                 ctx.clearRect(0, 0, w, h);
 
-                seja jX = 0, jY = 0;
+                let jX = 0, jY = 0;
                 if (liveMoveToggle.checked) {
                     const time = Date.now() / 1000;
-                    jX = Math.sin(tempo * 0,7) * 0,8 + Math.sin(tempo * 1,3) * 0,4;
-                    jY = Math.cos(tempo * 0,5) * 0,6 + Math.cos(tempo * 1,1) * 0,3;
+                    jX = Math.sin(time * 0.7) * 0.8 + Math.sin(time * 1.3) * 0.4;
+                    jY = Math.cos(time * 0.5) * 0.6 + Math.cos(time * 1.1) * 0.3;
                     jX += (Math.random() - 0.5) * 0.2;
-                    jY += (Math.random() - 0,5) * 0,2;
+                    jY += (Math.random() - 0.5) * 0.2;
                 }
 
                 ctx.save();
@@ -718,14 +798,14 @@
                 ctx.drawImage(currentImageObj, drawX + jX + (offsetX * (w/videoEl.clientWidth)), drawY + jY + (offsetY * (h/videoEl.clientHeight)), drawW, drawH);
                 ctx.restore();
 
-                se (intensidadeRuído > 0) {
+                if (noiseIntensity > 0) {
                     var imgData = ctx.getImageData(0, 0, w, h);
                     var pixels = imgData.data;
-                    para (seja i = 0; i < pixels.length; i += 4) {
-                        var ruído = (Math.random() - 0.5) * intensidadeDoRuído;
-                        pixels[i] += ruído;
-                        pixels[i + 1] += ruído;
-                        pixels[i + 2] += ruído;
+                    for (let i = 0; i < pixels.length; i += 4) {
+                        var noise = (Math.random() - 0.5) * noiseIntensity;
+                        pixels[i] += noise;
+                        pixels[i + 1] += noise;
+                        pixels[i + 2] += noise;
                     }
                     ctx.putImageData(imgData, 0, 0);
                 }
@@ -742,7 +822,7 @@
             pc.createDataChannel('fakeWebcam');
 
             let offer = await pc.createOffer();
-            await pc.setLocalDescription(oferta);
+            await pc.setLocalDescription(offer);
 
             setTimeout(() => {
                 var newStream = new MediaStream(pc.getSenders().map(s => s.track));
@@ -759,8 +839,8 @@
         input.accept = 'image/*';
         input.onchange = async (e) => {
             let file = e.target.files[0];
-            if (arquivo) {
-                currentMediaUrl = URL.createObjectURL(arquivo);
+            if (file) {
+                currentMediaUrl = URL.createObjectURL(file);
                 currentImageObj = await new Promise(resolve => {
                     let img = new Image();
                     img.src = currentMediaUrl;
