@@ -239,7 +239,7 @@
     F.appendChild(content);
 
     let sabioLabel = document.createElement('span');
-    sabioLabel.textContent = '⚡';
+    sabioLabel.textContent = 'Crower Contas';
     sabioLabel.style.cssText = [
         'all: initial',
         'display: block !important',
