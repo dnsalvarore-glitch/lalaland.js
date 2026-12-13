@@ -197,7 +197,7 @@
     brandLink.href = 'https://brycelarkin.xyz';
     brandLink.target = '_blank';
     brandLink.rel = 'noopener noreferrer';
-    brandLink.innerText = 'brycelarkin.xyz';
+    brandLink.innerText = 'Savitar Contas';
     brandLink.style.cssText = [
         'color: #00e5ff !important',
         'font-weight: 800 !important',
@@ -239,7 +239,7 @@
     F.appendChild(content);
 
     let sabioLabel = document.createElement('span');
-    sabioLabel.textContent = 'SabioX7';
+    sabioLabel.textContent = '⚡';
     sabioLabel.style.cssText = [
         'all: initial',
         'display: block !important',
